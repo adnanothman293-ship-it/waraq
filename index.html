@@ -102,6 +102,8 @@ body.pg-setup #bg::after{background:#0b0e14a6}
 body:not(.pg-home) .hint{color:#fff;text-shadow:0 1px 3px #000}
 body:not(.pg-home) .wrap .ghost{background:#0b0e1499;border-color:#ffffff4d}
 body:not(.pg-home) h1,body.pg-setup .lbl,body.pg-setup label{text-shadow:0 1px 4px #000}
+.ed{display:block;font-size:13px;color:var(--gold);line-height:1}
+.wa{background:#25d366;color:#05361a;font-weight:700;border-radius:12px;flex:1 1 100%;min-height:52px}
 </style>
 </head>
 <body>
@@ -196,13 +198,14 @@ function game(){
   app.innerHTML=`<header><h1>${esc(g.name)}</h1><button class="ghost" id="bk">رجوع</button></header>
   ${g.done&&g.rounds.length?`<div class="win">${L.length>1?"تعادل بين "+esc(names(g)):"الفائز: "+esc(names(g))+" بفارق "+diff(g)}</div>`:""}
   <div class="sheet"><table><thead><tr><th scope="col">#</th>${g.players.map((p,i)=>`<th scope="col" class="${c(i)}">${esc(p)}</th>`).join("")}</tr></thead>
-  <tbody>${g.rounds.map((r,k)=>`<tr data-r="${k}"><td>${k+1}</td>${r.map(x=>`<td>${x?n(x):"❌❌"}</td>`).join("")}</tr>`).join("")}</tbody>
+  <tbody>${g.rounds.map((r,k)=>`<tr data-r="${k}"><td><span class="ed">✎</span>${k+1}</td>${r.map(x=>`<td>${x?n(x):"❌❌"}</td>`).join("")}</tr>`).join("")}</tbody>
   <tfoot><tr class="tot"><td>المجموع</td>${t.map((x,i)=>`<td class="${c(i)}">${n(x)}</td>`).join("")}</tr>
   ${g.rounds.length?`<tr class="diff"><td colspan="3"><div><span>${L.length>1?"تعادل":"الفرق"}</span>${L.length>1?"":`<strong>${diff(g)}</strong><span>لصالح ${esc(names(g))}</span>`}</div></td></tr>`:""}</tfoot></table></div>
-  <p class="hint">${g.rounds.length?"اضغط على أي جولة لتعديلها أو حذفها.":"سجّل أول جولة من الزر بالأسفل."} ${g.low?"الفوز للأقل نقاطاً":"الفوز للأكثر نقاطاً"}${g.limit?"، والنهاية عند "+g.limit:""}.</p>
-  <div class="foot"><button class="ghost" id="rm">حذف اللعبة</button>${g.done&&!hitLimit(g)?`<button class="ghost" id="re">متابعة اللعبة</button>`:""}</div>
+  <p class="hint">${g.rounds.length?"✎ اضغط على أي جولة لتعديل رقمها أو حذفها.":"سجّل أول جولة من الزر بالأسفل."} ${g.low?"الفوز للأقل نقاطاً":"الفوز للأكثر نقاطاً"}${g.limit?"، والنهاية عند "+g.limit:""}.</p>
+  <div class="foot">${g.rounds.length?`<button class="wa" id="wa">مشاركة النتيجة عبر واتساب</button>`:""}<button class="ghost" id="rm">حذف اللعبة</button>${g.done&&!hitLimit(g)?`<button class="ghost" id="re">متابعة اللعبة</button>`:""}</div>
   <div class="bar"><div>${g.done?`<button class="main" id="again">لعبة جديدة بنفس اللاعبين</button>`:`<button class="main" id="ar">تسجيل جولة</button>${g.rounds.length?`<button class="ghost" id="end">إنهاء</button>`:""}`}</div></div>`;
   $("#bk").onclick=back;
+  if($("#wa"))$("#wa").onclick=()=>share(g);
   $("#rm").onclick=()=>ask("حذف اللعبة وكل جولاتها نهائياً؟","حذف",()=>{games=games.filter(x=>x!==g);save();back()});
   if($("#re"))$("#re").onclick=()=>{g.done=false;save();render()};
   if($("#ar"))$("#ar").onclick=()=>round(g,-1);
@@ -211,6 +214,15 @@ function game(){
   app.querySelectorAll("[data-r]").forEach(r=>r.onclick=()=>round(g,+r.dataset.r));
 }
 
+function share(g){
+  const t=totals(g),L=leaders(g);
+  const lines=["♠♥ سجل الورق ♣♦","*"+g.name+"*",""];
+  g.rounds.forEach((r,k)=>{const i=r.findIndex(x=>x);lines.push((k+1)+") "+(i<0?"-":g.players[i]+": "+r[i]))});
+  lines.push("","*المجموع*");
+  g.players.forEach((p,i)=>lines.push(p+": "+t[i]));
+  lines.push("",L.length>1?"تعادل 🤝":(g.done?"🏆 الفائز: ":"المتقدم: ")+names(g)+" بفارق "+diff(g));
+  const a=document.createElement("a");a.href="https://wa.me/?text="+encodeURIComponent(lines.join("\n"));a.target="_blank";a.rel="noopener";a.click();
+}
 function ask(q,yes,fn){
   dlg.innerHTML=`<h2>${q}</h2><div class="acts"><button class="main" id="y">${yes}</button><button class="plain" id="no">إلغاء</button></div>`;
   $("#no").onclick=()=>dlg.close();$("#y").onclick=()=>{dlg.close();fn()};dlg.showModal();
@@ -230,7 +242,7 @@ function round(g,k){
   $("#ng").onclick=()=>{const b=$("#ng");b.setAttribute("aria-pressed",b.getAttribute("aria-pressed")!=="true")};
   const after=()=>{if(hitLimit(g))g.done=true;else if(ed&&g.limit)g.done=false;save();dlg.close();render();scrollTo(0,g.done?0:document.body.scrollHeight)};
   $("#no").onclick=()=>dlg.close();
-  if(ed)$("#dr").onclick=()=>{g.rounds.splice(k,1);after()};
+  if(ed)$("#dr").onclick=()=>{if(confirm("حذف الجولة "+(k+1)+"؟")){g.rounds.splice(k,1);after()}};
   dlg.querySelector("form").onsubmit=v=>{
     v.preventDefault();
     const f=ins.findIndex(e=>e.value.trim());

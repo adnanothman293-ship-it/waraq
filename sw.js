@@ -1,5 +1,5 @@
 // يحفظ التطبيق على الجهاز حتى يفتح بدون إنترنت
-const CACHE="waraq-5";
+const CACHE="waraq-6";
 const FILES=["./","index.html","manifest.json","icon.png"];
 self.addEventListener("install",e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith("waraq-")&&x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
